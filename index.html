@@ -27,16 +27,21 @@ body{
   background:var(--bg);color:var(--text);letter-spacing:-.01em;
   font-variant-numeric:tabular-nums;overscroll-behavior-y:none;
 }
-button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;padding:0;min-height:36px;touch-action:manipulation;transition:transform .12s cubic-bezier(.2,.9,.3,1.35),opacity .12s ease-out,filter .12s ease-out,background-color .12s ease-out,box-shadow .12s ease-out}
-button:active{transform:scale(.96);opacity:.86;filter:brightness(.97)}
-button:disabled:active{transform:none;filter:none}
-/* small round / icon buttons squeeze a touch more, big cards a touch less */
-.profile-btn:active,.circle-btn:active,.head-btn:active,.head-plain:active,.sheet-close:active,.room-tools button:active,.cam-zoom button:active,.cal-head button:active,.color-row button:active,.seg button:active{transform:scale(.92)}
-.fab:active,.shutter:active{transform:scale(.92);opacity:.92}
-.star-btn:active{transform:rotate(12deg) scale(.92)}
-.room-title:active{transform:translate(-50%,-50%) scale(.96)}
-.log-card:active{transform:scale(.98);opacity:.94}
-@media(prefers-reduced-motion:reduce){button{transition:none}button:active,.profile-btn:active,.circle-btn:active,.head-btn:active,.head-plain:active,.sheet-close:active,.room-tools button:active,.cam-zoom button:active,.cal-head button:active,.color-row button:active,.seg button:active,.fab:active,.shutter:active,.log-card:active{transform:none}.star-btn:active{transform:rotate(12deg)}.room-title:active{transform:translate(-50%,-50%)}}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;padding:0;min-height:36px;touch-action:manipulation;position:relative;transition:transform .24s cubic-bezier(.34,1.9,.64,1),filter .15s ease-out,background-color .15s ease-out,box-shadow .24s cubic-bezier(.34,1.6,.64,1)}
+/* press = にゅっと広がる: bloom outward with a springy overshoot, never shrink */
+button:active{transform:scale(1.045);filter:brightness(1.03);z-index:3;box-shadow:0 0 0 7px rgba(32,217,157,.22),0 10px 28px rgba(0,0,0,.14)}
+button:disabled:active{transform:none;filter:none;box-shadow:none}
+/* small round / icon buttons bloom more */
+.profile-btn:active,.circle-btn:active,.head-btn:active,.head-plain:active,.sheet-close:active,.room-tools button:active,.cam-zoom button:active,.cal-head button:active,.color-row button:active,.seg button:active,.chip:active,.cal-day:active,.cam-pill:active,.review-top button:active{transform:scale(1.09)}
+.fab:active,.shutter:active{transform:scale(1.08)}
+.star-btn:active{transform:rotate(12deg) scale(1.12)}
+.room-title:active{transform:translate(-50%,-50%) scale(1.07)}
+/* full-width rows / cards bloom just a little so they don't crowd the edges */
+.group-row:active,.review-card:active,.log-card:active,.list-row:active,.menu-row:active,.radio-row:active,.activity-row:active,.primary:active,.ghost:active,.two-btn button:active,.result-btn:active{transform:scale(1.02)}
+/* soft ring blooming out from the exact press point (spawned in JS) */
+.press-bloom{position:fixed;z-index:999;pointer-events:none;border-radius:999px;background:radial-gradient(circle,rgba(32,217,157,.30) 0%,rgba(32,217,157,.16) 55%,rgba(32,217,157,0) 72%);box-shadow:inset 0 0 0 2px rgba(32,217,157,.45);transform:translate(-50%,-50%) scale(.25);opacity:.9;animation:press-bloom .5s cubic-bezier(.2,1.4,.36,1) forwards}
+@keyframes press-bloom{0%{transform:translate(-50%,-50%) scale(.25);opacity:.9}60%{opacity:.45}100%{transform:translate(-50%,-50%) scale(1.25);opacity:0}}
+@media(prefers-reduced-motion:reduce){button{transition:none}button:active{transform:none!important;box-shadow:none}.star-btn:active{transform:rotate(12deg)!important}.room-title:active{transform:translate(-50%,-50%)!important}.press-bloom{display:none}}
 input,textarea{font:inherit}
 img{display:block}
 #app{height:100dvh;display:flex;flex-direction:column}
@@ -294,6 +299,22 @@ var mainEl = document.getElementById("main");
 var libInput = document.getElementById("lib-input");
 var camInput = document.getElementById("cam-input");
 var photoTarget = "form"; /* form | camera-form */
+
+/* press bloom: a soft ring expands outward from where the finger lands */
+document.addEventListener("pointerdown",function(e){
+  if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  var btn=e.target&&e.target.closest?e.target.closest("button"):null;
+  if(!btn||btn.disabled)return;
+  var r=btn.getBoundingClientRect();
+  var size=Math.max(r.width,r.height,44)*1.5;
+  var ring=document.createElement("span");
+  ring.className="press-bloom";
+  ring.setAttribute("aria-hidden","true");
+  ring.style.left=e.clientX+"px";ring.style.top=e.clientY+"px";
+  ring.style.width=size+"px";ring.style.height=size+"px";
+  document.body.appendChild(ring);
+  setTimeout(function(){ring.remove();},540);
+},true);
 
 function meta(a){
   var m={memo:"",reasons:[],next:null,stage:0,grad:false,history:[]};
