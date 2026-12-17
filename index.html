@@ -27,8 +27,16 @@ body{
   background:var(--bg);color:var(--text);letter-spacing:-.01em;
   font-variant-numeric:tabular-nums;overscroll-behavior-y:none;
 }
-button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;padding:0;min-height:36px}
-button:active{transform:scale(.97)}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;padding:0;min-height:36px;touch-action:manipulation;transition:transform .12s cubic-bezier(.2,.9,.3,1.35),opacity .12s ease-out,filter .12s ease-out,background-color .12s ease-out,box-shadow .12s ease-out}
+button:active{transform:scale(.96);opacity:.86;filter:brightness(.97)}
+button:disabled:active{transform:none;filter:none}
+/* small round / icon buttons squeeze a touch more, big cards a touch less */
+.profile-btn:active,.circle-btn:active,.head-btn:active,.head-plain:active,.sheet-close:active,.room-tools button:active,.cam-zoom button:active,.cal-head button:active,.color-row button:active,.seg button:active{transform:scale(.92)}
+.fab:active,.shutter:active{transform:scale(.92);opacity:.92}
+.star-btn:active{transform:rotate(12deg) scale(.92)}
+.room-title:active{transform:translate(-50%,-50%) scale(.96)}
+.log-card:active{transform:scale(.98);opacity:.94}
+@media(prefers-reduced-motion:reduce){button{transition:none}button:active,.profile-btn:active,.circle-btn:active,.head-btn:active,.head-plain:active,.sheet-close:active,.room-tools button:active,.cam-zoom button:active,.cal-head button:active,.color-row button:active,.seg button:active,.fab:active,.shutter:active,.log-card:active{transform:none}.star-btn:active{transform:rotate(12deg)}.room-title:active{transform:translate(-50%,-50%)}}
 input,textarea{font:inherit}
 img{display:block}
 #app{height:100dvh;display:flex;flex-direction:column}
@@ -40,7 +48,7 @@ main{position:relative;flex:1;min-height:0}
 
 /* home */
 .home-head{display:flex;align-items:center;gap:8px;padding-bottom:2px}
-.wordmark{flex:1;min-width:0;margin:0;padding-top:8px;font-size:34px;font-weight:900;line-height:1.05;letter-spacing:-.04em;color:var(--teal);transform:scaleY(1.15);transform-origin:left center;-webkit-text-stroke:1.5px var(--teal);white-space:nowrap;overflow:hidden}
+.wordmark{flex:1;min-width:0;margin:0;padding:6px 0 8px;font-size:34px;font-weight:900;line-height:1.32;letter-spacing:-.04em;color:var(--teal);transform:scaleY(1.15);transform-origin:left center;-webkit-text-stroke:1.5px var(--teal);white-space:nowrap;overflow:visible}
 .profile-btn{margin-top:8px;width:48px;height:48px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-radius:999px;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.10)}
 .shoot-row{display:flex;align-items:center;gap:8px;padding:10px 0 10px 4px}
 .shoot-row span{font-size:16px;font-weight:600;color:var(--dim)}
