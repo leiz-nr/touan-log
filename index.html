@@ -18,7 +18,7 @@
   --text:#111; --dim:#8a8a8a; --border:#e5e5e5;
   --blue:#2f7bff; --teal:#20d99d; --cyan:#19c8e8; --green-face:#58e83c;
   --red:#e0322a; --red-bg:#ffe3df; --green:#159a46; --green-bg:#dcf5e3;
-  --amber:#a86e00; --amber-bg:#fdf0c2;
+  --amber:#a86e00; --amber-bg:#fdf0c2; --theme:#2f7bff;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%}
@@ -27,24 +27,23 @@ body{
   background:var(--bg);color:var(--text);letter-spacing:-.01em;
   font-variant-numeric:tabular-nums;overscroll-behavior-y:none;
 }
-button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;padding:0;min-height:36px;touch-action:manipulation;position:relative;transition:transform .24s cubic-bezier(.34,1.9,.64,1),filter .15s ease-out,background-color .15s ease-out,box-shadow .24s cubic-bezier(.34,1.6,.64,1)}
-/* press = にゅっと広がる: bloom outward with a springy overshoot, never shrink */
-button:active{transform:scale(1.045);filter:brightness(1.03);z-index:3;box-shadow:0 0 0 7px rgba(32,217,157,.22),0 10px 28px rgba(0,0,0,.14)}
-button:disabled:active{transform:none;filter:none;box-shadow:none}
-/* small round / icon buttons bloom more */
-.profile-btn:active,.circle-btn:active,.head-btn:active,.head-plain:active,.sheet-close:active,.room-tools button:active,.cam-zoom button:active,.cal-head button:active,.color-row button:active,.seg button:active,.chip:active,.cal-day:active,.cam-pill:active,.review-top button:active{transform:scale(1.09)}
-.fab:active,.shutter:active{transform:scale(1.08)}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;padding:0;min-height:36px;touch-action:manipulation;position:relative;transition:transform .32s cubic-bezier(.22,1,.36,1),background-color .15s ease-out}
+/* press = ぬるっと広がってから遷移する（波紋なし） */
+button:active,button.press-expand{transform:scale(1.05);z-index:3}
+button:disabled:active{transform:none}
+/* small round / icon buttons expand more */
+.profile-btn:active,.circle-btn:active,.head-btn:active,.head-plain:active,.sheet-close:active,.room-tools button:active,.cam-zoom button:active,.cal-head button:active,.color-row button:active,.seg button:active,.chip:active,.cal-day:active,.cam-pill:active,.review-top button:active,.profile-btn.press-expand,.circle-btn.press-expand,.head-btn.press-expand,.sheet-close.press-expand,.seg button.press-expand,.chip.press-expand{transform:scale(1.1)}
+.fab:active,.shutter:active,.fab.press-expand,.shutter.press-expand{transform:scale(1.07)}
 .star-btn:active{transform:rotate(12deg) scale(1.12)}
 .room-title:active{transform:translate(-50%,-50%) scale(1.07)}
-/* full-width rows / cards bloom just a little so they don't crowd the edges */
-.group-row:active,.review-card:active,.log-card:active,.list-row:active,.menu-row:active,.radio-row:active,.activity-row:active,.primary:active,.ghost:active,.two-btn button:active,.result-btn:active{transform:scale(1.02)}
-/* soft ring blooming out from the exact press point (spawned in JS) */
-.press-bloom{position:fixed;z-index:999;pointer-events:none;border-radius:999px;background:radial-gradient(circle,rgba(32,217,157,.30) 0%,rgba(32,217,157,.16) 55%,rgba(32,217,157,0) 72%);box-shadow:inset 0 0 0 2px rgba(32,217,157,.45);transform:translate(-50%,-50%) scale(.25);opacity:.9;animation:press-bloom .5s cubic-bezier(.2,1.4,.36,1) forwards}
-@keyframes press-bloom{0%{transform:translate(-50%,-50%) scale(.25);opacity:.9}60%{opacity:.45}100%{transform:translate(-50%,-50%) scale(1.25);opacity:0}}
-@media(prefers-reduced-motion:reduce){button{transition:none}button:active{transform:none!important;box-shadow:none}.star-btn:active{transform:rotate(12deg)!important}.room-title:active{transform:translate(-50%,-50%)!important}.press-bloom{display:none}}
+/* full-width rows / cards expand just a little so they don't crowd the edges */
+.group-row:active,.review-card:active,.log-card:active,.list-row:active,.menu-row:active,.radio-row:active,.activity-row:active,.primary:active,.ghost:active,.two-btn button:active,.result-btn:active,.group-row.press-expand,.review-card.press-expand,.log-card.press-expand,.list-row.press-expand,.menu-row.press-expand,.primary.press-expand,.ghost.press-expand{transform:scale(1.025)}
+@media(prefers-reduced-motion:reduce){button{transition:none}button:active,button.press-expand{transform:none!important}.star-btn:active{transform:rotate(12deg)!important}.room-title:active{transform:translate(-50%,-50%)!important}}
 input,textarea{font:inherit}
 img{display:block}
 #app{height:100dvh;display:flex;flex-direction:column}
+/* setlog-style theme frame around the whole screen */
+.theme-frame{position:fixed;inset:0;z-index:120;pointer-events:none;border:4px solid var(--theme);border-radius:46px;box-shadow:inset 0 0 22px color-mix(in srgb,var(--theme) 38%,transparent)}
 main{position:relative;flex:1;min-height:0}
 .wrap{max-width:600px;margin:0 auto;width:100%}
 .scroll{height:100%;overflow-y:auto;padding:0 12px 128px;touch-action:pan-y;-webkit-overflow-scrolling:touch}
@@ -232,7 +231,7 @@ textarea.text-in{resize:vertical}
 </style>
 </head>
 <body>
-<div id="app"><main id="main"></main></div>
+<div id="app"><main id="main"></main></div><div class="theme-frame" aria-hidden="true"></div>
 <input id="lib-input" type="file" accept="image/*" class="hidden" aria-label="ライブラリから答案の写真を選ぶ">
 <input id="cam-input" type="file" accept="image/*" capture="environment" class="hidden" aria-label="標準カメラで答案を撮る">
 <script>
@@ -260,7 +259,14 @@ var ICONS = {
 };
 function icon(d,size){return '<svg width="'+(size||24)+'" height="'+(size||24)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>';}
 function smiley(color,size,inverted){
-  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 52 52" aria-hidden="true" style="flex-shrink:0"><circle cx="26" cy="26" r="25" fill="'+(color||"#2f7bff")+'"/><g'+(inverted?' transform="rotate(180 26 26)"':'')+'><ellipse cx="17.5" cy="19" rx="2.8" ry="4" fill="#000"/><ellipse cx="34.5" cy="19" rx="2.8" ry="4" fill="#000"/><path d="M11.5 27a16.5 16.5 0 0 0 29 0" fill="none" stroke="#000" stroke-width="3.4" stroke-linecap="round"/></g></svg>';
+  var fill=color||"#2f7bff", ring="none";
+  if(fill==="#2f7bff"){fill="#7aa5ff";ring="#2f6bff";}
+  else if(fill==="#ffffff"){ring="#e2e2e2";}
+  else if(fill==="#19c8e8"){fill="#14d8f2";}
+  var face=inverted
+    ? '<path d="M12.5 26.5a13.5 13.5 0 0 1 27 0" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round"/><ellipse cx="20.5" cy="34.5" rx="1.7" ry="2.7" fill="#111"/><ellipse cx="31.5" cy="34.5" rx="1.7" ry="2.7" fill="#111"/>'
+    : '<ellipse cx="20.5" cy="18.5" rx="1.7" ry="2.7" fill="#111"/><ellipse cx="31.5" cy="18.5" rx="1.7" ry="2.7" fill="#111"/><path d="M14 27a12 12 0 0 0 24 0" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round"/>';
+  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 52 52" aria-hidden="true" style="flex-shrink:0"><circle cx="26" cy="26" r="24.2" fill="'+fill+'"'+(ring!=="none"?' stroke="'+ring+'" stroke-width="1.6"':"")+'/>'+face+'</svg>';
 }
 function star(size){
   return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 100 100" aria-hidden="true" style="flex-shrink:0"><path d="M50 6 L61 36 L93 37 L68 57 L76 89 L50 71 L24 89 L32 57 L7 37 L39 36 Z" fill="#ffe45e" stroke="#111" stroke-width="3.5" stroke-linejoin="round"/><ellipse cx="42" cy="48" rx="3" ry="5" fill="#111"/><ellipse cx="58" cy="48" rx="3" ry="5" fill="#111"/><ellipse cx="50" cy="60" rx="4" ry="5" fill="none" stroke="#111" stroke-width="3"/><path d="M14 22 l-6 -6 M86 22 l6 -6" stroke="#111" stroke-width="3.5" stroke-linecap="round"/></svg>';
@@ -300,21 +306,6 @@ var libInput = document.getElementById("lib-input");
 var camInput = document.getElementById("cam-input");
 var photoTarget = "form"; /* form | camera-form */
 
-/* press bloom: a soft ring expands outward from where the finger lands */
-document.addEventListener("pointerdown",function(e){
-  if(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
-  var btn=e.target&&e.target.closest?e.target.closest("button"):null;
-  if(!btn||btn.disabled)return;
-  var r=btn.getBoundingClientRect();
-  var size=Math.max(r.width,r.height,44)*1.5;
-  var ring=document.createElement("span");
-  ring.className="press-bloom";
-  ring.setAttribute("aria-hidden","true");
-  ring.style.left=e.clientX+"px";ring.style.top=e.clientY+"px";
-  ring.style.width=size+"px";ring.style.height=size+"px";
-  document.body.appendChild(ring);
-  setTimeout(function(){ring.remove();},540);
-},true);
 
 function meta(a){
   var m={memo:"",reasons:[],next:null,stage:0,grad:false,history:[]};
@@ -1144,10 +1135,23 @@ function shoot(){
 }
 
 /* ---------- global actions ---------- */
+var pressBusyUntil=0;
 document.addEventListener("click",function(e){
   var btn=e.target.closest("[data-act]");
   if(!btn)return;
   var act=btn.getAttribute("data-act");
+  /* ぬるっと広がるアニメーションを見せてから遷移する */
+  if(act!=="cam-shoot"&&!btn.classList.contains("press-expand")){
+    if(Date.now()<pressBusyUntil)return;
+    pressBusyUntil=Date.now()+320;
+    btn.classList.add("press-expand");
+    var ev={target:btn};
+    setTimeout(function(){btn.classList.remove("press-expand");dispatchAct(act,btn);},190);
+    return;
+  }
+  dispatchAct(act,btn);
+});
+function dispatchAct(act,btn){
   if(act==="reload")load();
   else if(act==="go-logs"){S.view="logs";render();}
   else if(act==="open-camera")openCamera(false);
@@ -1176,7 +1180,7 @@ document.addEventListener("click",function(e){
   else if(act==="close-sheet"){closeSheet();if(S.form&&!S.form.id)S.pendingPhoto=null;S.form=null;}
   else if(act==="start-review")startReview();
   else if(act==="silent-note")setNotice("答案logは無音固定だよ。自習室でもそのまま撮れる。");
-  else if(act==="profile-color"){S.profileColor=btn.getAttribute("data-c");openProfile();if(S.view==="logs")render();}
+  else if(act==="profile-color"){S.profileColor=btn.getAttribute("data-c");document.documentElement.style.setProperty("--theme",S.profileColor);openProfile();if(S.view==="logs")render();}
   else if(act==="filter"){S.resultFilter=btn.getAttribute("data-r");openProfile();}
   else if(act==="form-book"){S.form.book=btn.getAttribute("data-book");renderForm();}
   else if(act==="form-result"){if(S.form){S.form.result=btn.getAttribute("data-r");renderForm();}}
@@ -1259,7 +1263,7 @@ document.addEventListener("click",function(e){
     if(ff2&&S.form)renderForm();
     camInput.click();
   }
-});
+}
 
 load();
 
